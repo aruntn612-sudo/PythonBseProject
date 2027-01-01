@@ -184,10 +184,20 @@ jobs:
 
       - name: Create CSV test summary
         run: |
-          printf 'fullName,status,duration_ms,start,stop\n' > test-report.csv
+          printf 'fullName,status,browser,os,duration_ms,start,stop\n' > test-report.csv
           for result in allure-results/*-result.json; do
             if [ -f "$result" ]; then
-              jq -r '[.fullName,.status,(.time.duration // 0),(.time.start // 0),(.time.stop // 0)] | @csv' "$result"
+              jq -r '
+                [
+                  .fullName,
+                  .status,
+                  ([.parameters[]? | select(.name == "browser") | .value | ltrimstr("\u0027") | rtrimstr("\u0027")][0] // "unknown"),
+                  ([.parameters[]? | select(.name == "os") | .value | ltrimstr("\u0027") | rtrimstr("\u0027")][0] // "unknown"),
+                  (.time.duration // 0),
+                  (.time.start // 0),
+                  (.time.stop // 0)
+                ] | @csv
+              ' "$result"
             fi
           done >> test-report.csv
 

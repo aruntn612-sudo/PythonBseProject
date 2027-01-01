@@ -1,6 +1,8 @@
+import platform
 import shutil
 import subprocess
 
+import allure
 import pytest
 from playwright.sync_api import sync_playwright
 
@@ -9,6 +11,20 @@ from playwright.sync_api import sync_playwright
 def worker_id(request):
     workerinput = getattr(request.config, "workerinput", {})
     return workerinput.get("workerid", "master")
+
+
+@pytest.fixture(autouse=True)
+def allure_browser_and_os(request):
+    callspec = getattr(request.node, "callspec", None)
+    browser_name = (
+        callspec.params.get("browser_name")
+        if callspec is not None
+        else request.config.getoption("browser", default=["chromium"])
+    )
+    if isinstance(browser_name, list):
+        browser_name = browser_name[0]
+    allure.dynamic.parameter("browser", browser_name or "chromium")
+    allure.dynamic.parameter("os", platform.system())
 
 
 @pytest.fixture(scope="session")
