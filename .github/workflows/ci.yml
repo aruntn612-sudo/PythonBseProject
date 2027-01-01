@@ -1,12 +1,20 @@
 name: CI
 
 on:
+  schedule:
+    - cron: "0 19 * * *"
   push:
     branches:
       - main
       - master
   pull_request:
   workflow_dispatch:
+    inputs:
+      send_email:
+        description: "Email the Allure report after a manual run"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -112,3 +120,74 @@ jobs:
           name: allure-results-windows
           path: allure-results
           if-no-files-found: warn
+
+  nightly-report:
+    if: (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.send_email)) && always()
+    needs:
+      - test-ubuntu
+      - test-windows
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install Allure CLI dependency
+        run: npm ci
+
+      - name: Download Ubuntu and Windows Allure results
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: allure-results-*
+          path: allure-results
+          merge-multiple: true
+
+      - name: Generate Allure HTML report
+        continue-on-error: true
+        run: npx allure generate allure-results -o allure-report --clean
+
+      - name: Zip Allure HTML report
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y zip
+          if [ -d allure-report ]; then
+            cd allure-report
+            zip -r ../allure-report.zip .
+          else
+            mkdir -p fallback-report
+            echo "No Allure results were available for this nightly run." > fallback-report/README.txt
+            cd fallback-report
+            zip -r ../allure-report.zip .
+          fi
+
+      - name: Email nightly CI report
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: smtp.gmail.com
+          server_port: 465
+          secure: true
+          username: ${{ secrets.SMTP_USERNAME }}
+          password: ${{ secrets.SMTP_PASSWORD }}
+          subject: "BSE Nightly CI Report - Run ${{ github.run_number }}"
+          to: aruntn612@gmail.com
+          from: GitHub Actions <${{ secrets.SMTP_USERNAME }}>
+          html_body: |
+            <h2>BSE Nightly CI Report</h2>
+            <p><strong>Run:</strong> ${{ github.run_number }}</p>
+            <p><strong>Ubuntu:</strong> ${{ needs.test-ubuntu.result }}</p>
+            <p><strong>Windows:</strong> ${{ needs.test-windows.result }}</p>
+            <p><strong>Run URL:</strong>
+              <a href="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}">
+                View GitHub Actions run
+              </a>
+            </p>
+            <p>The Allure HTML report is attached as <code>allure-report.zip</code>.</p>
+          attachments: allure-report.zip
