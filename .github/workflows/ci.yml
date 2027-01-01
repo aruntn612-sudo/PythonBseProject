@@ -12,16 +12,8 @@ permissions:
   contents: read
 
 jobs:
-  test:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-            runner: '["ubuntu-latest"]'
-          - os: windows-latest
-            runner: '["self-hosted","Windows","X64"]'
-    runs-on: ${{ fromJSON(matrix.runner) }}
+  test-ubuntu:
+    runs-on: ubuntu-latest
     timeout-minutes: 20
 
     steps:
@@ -47,19 +39,12 @@ jobs:
         run: npm ci
 
       - name: Install Chromium and system dependencies
-        if: matrix.os == 'ubuntu-latest'
         run: python -m playwright install --with-deps chromium
 
-      - name: Install Chromium
-        if: matrix.os == 'windows-latest'
-        run: python -m playwright install chromium
-
       - name: Install Xvfb
-        if: matrix.os == 'ubuntu-latest'
         run: sudo apt-get update && sudo apt-get install -y xvfb
 
       - name: Run pytest suite on Ubuntu
-        if: matrix.os == 'ubuntu-latest'
         run: >
           xvfb-run -a python -m pytest
           -o addopts=""
@@ -72,10 +57,44 @@ jobs:
           --clean-alluredir
           Tests
 
+      - name: Upload Allure results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results-ubuntu
+          path: allure-results
+          if-no-files-found: warn
+
+  test-windows:
+    if: github.event_name != 'pull_request'
+    runs-on:
+      - self-hosted
+      - Windows
+      - X64
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install Python dependencies
+        run: C:\Python314\python.exe -m pip install -r requirements.txt
+
+      - name: Install Allure CLI dependency
+        run: npm ci
+
+      - name: Install Chromium
+        run: C:\Python314\python.exe -m playwright install chromium
+
       - name: Run pytest suite on Windows
-        if: matrix.os == 'windows-latest'
         run: >
-          python -m pytest
+          C:\Python314\python.exe -m pytest
           -o addopts=""
           --browser chromium
           -n2
@@ -89,6 +108,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: allure-results-${{ matrix.os }}
+          name: allure-results-windows
           path: allure-results
           if-no-files-found: warn
