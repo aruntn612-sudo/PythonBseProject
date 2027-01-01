@@ -7,6 +7,7 @@ pytest-playwright==0.10.0
 
 # Parallel execution; provides -n 2 from pytest.ini addopts
 pytest-xdist==3.9.0
+pytest-rerunfailures==16.1
 
 # Allure pytest results; --alluredir generates allure-results
 allure-pytest==2.16.2

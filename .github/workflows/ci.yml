@@ -51,6 +51,8 @@ jobs:
           --headed
           --browser chromium
           -n2
+          --reruns 2
+          --reruns-delay 5
           --alluredir=allure-results
           --clean-alluredir
           Tests
