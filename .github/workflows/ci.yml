@@ -96,6 +96,7 @@ jobs:
         run: >
           C:\Python314\python.exe -m pytest
           -o addopts=""
+          --headed
           --browser chromium
           -n2
           --reruns 2
