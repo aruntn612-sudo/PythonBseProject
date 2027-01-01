@@ -168,6 +168,22 @@ jobs:
             zip -r ../allure-report.zip .
           fi
 
+      - name: Create CSV test summary
+        run: |
+          printf 'fullName,status,duration_ms,start,stop\n' > test-report.csv
+          for result in allure-results/*-result.json; do
+            if [ -f "$result" ]; then
+              jq -r '[.fullName,.status,(.time.duration // 0),(.time.start // 0),(.time.stop // 0)] | @csv' "$result"
+            fi
+          done >> test-report.csv
+
+      - name: Upload Allure HTML report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-allure-report
+          path: allure-report.zip
+          if-no-files-found: error
+
       - name: Email nightly CI report
         uses: dawidd6/action-send-mail@v3
         with:
@@ -189,5 +205,6 @@ jobs:
                 View GitHub Actions run
               </a>
             </p>
-            <p>The Allure HTML report is attached as <code>allure-report.zip</code>.</p>
-          attachments: allure-report.zip
+            <p>The CSV test summary is attached. The full Allure HTML report is available as the
+              <code>nightly-allure-report</code> artifact on the GitHub Actions run.</p>
+          attachments: test-report.csv
