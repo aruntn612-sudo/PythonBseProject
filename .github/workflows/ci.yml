@@ -21,6 +21,13 @@ permissions:
 
 jobs:
   test-ubuntu:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser:
+          - chromium
+          - firefox
+          - webkit
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -46,8 +53,8 @@ jobs:
       - name: Install Allure CLI dependency
         run: npm ci
 
-      - name: Install Chromium and system dependencies
-        run: python -m playwright install --with-deps chromium
+      - name: Install browser and system dependencies
+        run: python -m playwright install --with-deps ${{ matrix.browser }}
 
       - name: Install Xvfb
         run: sudo apt-get update && sudo apt-get install -y xvfb
@@ -57,7 +64,7 @@ jobs:
           xvfb-run -a python -m pytest
           -o addopts=""
           --headed
-          --browser chromium
+          --browser ${{ matrix.browser }}
           -n2
           --reruns 2
           --reruns-delay 5
@@ -69,12 +76,19 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: allure-results-ubuntu
+          name: allure-results-ubuntu-${{ matrix.browser }}
           path: allure-results
           if-no-files-found: warn
 
   test-windows:
     if: github.event_name != 'pull_request'
+    strategy:
+      fail-fast: false
+      matrix:
+        browser:
+          - chromium
+          - firefox
+          - webkit
     runs-on:
       - self-hosted
       - Windows
@@ -97,15 +111,15 @@ jobs:
       - name: Install Allure CLI dependency
         run: npm ci
 
-      - name: Install Chromium
-        run: C:\Python314\python.exe -m playwright install chromium
+      - name: Install browser
+        run: C:\Python314\python.exe -m playwright install ${{ matrix.browser }}
 
       - name: Run pytest suite on Windows
         run: >
           C:\Python314\python.exe -m pytest
           -o addopts=""
           --headed
-          --browser chromium
+          --browser ${{ matrix.browser }}
           -n2
           --reruns 2
           --reruns-delay 5
@@ -117,7 +131,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: allure-results-windows
+          name: allure-results-windows-${{ matrix.browser }}
           path: allure-results
           if-no-files-found: warn
 

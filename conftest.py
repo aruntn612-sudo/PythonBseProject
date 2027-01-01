@@ -14,8 +14,15 @@ def worker_id(request):
 @pytest.fixture(scope="session")
 def bse_browser(request, worker_id):
     headed = request.config.getoption("headed", default=False)
+    browser_option = request.config.getoption("browser", default=["chromium"])
+    browser_name = (
+        browser_option[0]
+        if isinstance(browser_option, list)
+        else browser_option or "chromium"
+    )
     playwright = sync_playwright().start()
-    browser = playwright.chromium.launch(headless=not headed)
+    browser_type = getattr(playwright, browser_name)
+    browser = browser_type.launch(headless=not headed)
     yield browser
     browser.close()
     playwright.stop()
