@@ -208,6 +208,13 @@ jobs:
           path: allure-report.zip
           if-no-files-found: error
 
+      - name: Upload CSV test summary artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-test-summary
+          path: test-report.csv
+          if-no-files-found: error
+
       - name: Email nightly CI report
         uses: dawidd6/action-send-mail@v3
         with:
