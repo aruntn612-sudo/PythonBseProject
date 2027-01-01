@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "devDependencies": {
+    "allure-commandline": "^2.46.2"
+  }
+}

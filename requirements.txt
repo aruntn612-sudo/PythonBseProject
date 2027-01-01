@@ -1,0 +1,12 @@
+# Test runner; supports pytest.ini configuration and test discovery
+pytest==9.2.0
+
+# Browser automation; pytest-playwright provides --browser and --headed
+playwright==1.66.1
+pytest-playwright==0.10.0
+
+# Parallel execution; provides -n 2 from pytest.ini addopts
+pytest-xdist==3.9.0
+
+# Allure pytest results; --alluredir generates allure-results
+allure-pytest==2.16.2
