@@ -33,6 +33,7 @@ class BseHomePage(BasePage):
         )
         self.previous_closed_value = (
             primary_previous_close.or_(legacy_previous_close)
+            .filter(has_text=re.compile(r"\d"))
             .filter(visible=True)
             .first
         )
